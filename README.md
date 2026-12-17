@@ -22,11 +22,26 @@ LinkDeck 是基于 Go、SQLite、Vue 3 和 Ant Design Vue 的自托管订阅与�
 
 GitHub Actions 在推送到 `main` / `master`、推送 `v*` 标签、提交 PR 和手动触发时构建 Linux、macOS 的 amd64 / arm64 二进制归档；可在对应工作流运行的 Artifacts 中下载 `linkdeck-binaries`。推送 `v*` 标签时，工作流还会创建 GitHub Release，附带归档与 `SHA256SUMS`。
 
-工作流同时构建 Linux amd64 / arm64 容器镜像，非 PR 运行会推送到 `ghcr.io/<仓库所有者>/<仓库名>`（全小写）。默认分支更新 `latest`，标签推送生成对应版本标签。仓库的 Actions 需要有发布 Packages 的权限，首次发布后可按需设置 GHCR 包的可见性。
+工作流同时构建 Linux amd64 / arm64 容器镜像，非 PR 运行会推送到 Docker Hub 的 `jundemon/linkdeck`。默认分支更新 `latest`，标签推送生成对应版本标签。仓库 Actions 的 Secrets 需配置 `DOCKERHUB_USERNAME` 和具有镜像推送权限的 `DOCKERHUB_TOKEN`。
+
+## 版本与发布
+
+应用版本以 Git 标签为准，采用 `v主版本.次版本.修订版本`，例如 `v1.0.0`；预发布可使用 `v1.1.0-rc.1`。非标签的 CI 构建显示为 `dev-<提交短哈希>`，本地默认显示 `dev`。运行 `linkdeck -version` 或查看系统信息可确认版本；前端包的 `package.json` 版本不作为应用发布版本。
+
+确认变更已提交并推送到目标分支后，创建并推送版本标签：
+
+```bash
+git tag -a v1.0.0 -m "v1.0.0"
+git push origin v1.0.0
+```
+
+标签推送会触发 GitHub Actions，测试并构建四种 Linux / macOS 二进制归档、`SHA256SUMS`，创建附带自动生成说明的 GitHub Release，并发布同标签的多架构 Docker Hub 镜像。带 `-` 的标签会创建为预发布版本。可在仓库 Actions 查看执行状态，在 Releases 下载产物；镜像地址为 `jundemon/linkdeck:v1.0.0`。构建和镜像发布分别执行，应分别检查结果；Release 工作流需有 Contents 写权限。
+
+本地构建可运行 `make build VERSION=v1.0.0`；直接使用 Docker 构建时传入 `--build-arg VERSION=v1.0.0`。
 
 ## Docker 运行
 
-将镜像名换成实际的 GHCR 地址。以下命令在容器内配置管理员口令，并把数据目录保存在宿主机：
+将下面的 `v1.0.0` 替换为已发布的版本。以下命令在容器内配置管理员口令，并把数据目录保存在宿主机：
 
 ```bash
 export LINKDECK_ADMIN_PASSWORD='替换为管理员口令'
@@ -35,7 +50,7 @@ docker run -d --name linkdeck --restart unless-stopped \
   -e LINKDECK_ADMIN_PASSWORD \
   -e TZ=Asia/Shanghai \
   -v "$(pwd)/data:/app/data" \
-  ghcr.io/owner/repository:latest
+  jundemon/linkdeck:v1.0.0
 ```
 
 访问 `http://<服务器IP>:8080`。Mihomo 内核由 LinkDeck 管理，保存在挂载数据目录的 `bin/mihomo`。首次使用时请在「节点中继 → 中继设置」中选择渠道并安装；镜像不预装该内核。官方接口不可用时需要先恢复对官方发布服务的正常访问。未安装内核时，真实探测和中继不可用。

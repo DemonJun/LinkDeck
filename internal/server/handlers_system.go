@@ -7,6 +7,8 @@ import (
 	"os/exec"
 	"runtime"
 	"time"
+
+	"linkdeck/internal/version"
 )
 
 func (s *Server) handleHealthz(w http.ResponseWriter, r *http.Request) {
@@ -97,7 +99,7 @@ func (s *Server) handleSystemInfo(w http.ResponseWriter, r *http.Request) {
 		staticMode = "static-dir (" + s.cfg.StaticDir + ")"
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"version":           "2.0.0",
+		"version":           version.Version,
 		"go_version":        runtime.Version(),
 		"runner_id":         s.cfg.RunnerID,
 		"address_family":    s.cfg.AddressFamily,

@@ -15,7 +15,8 @@ COPY cmd/ ./cmd/
 COPY internal/ ./internal/
 COPY web/embed.go ./web/embed.go
 COPY --from=web-builder /src/web/dist ./web/dist
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/linkdeck ./cmd/linkdeck
+ARG VERSION=dev
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X linkdeck/internal/version.Version=${VERSION}" -o /out/linkdeck ./cmd/linkdeck
 
 FROM alpine:3.21
 RUN apk add --no-cache ca-certificates tzdata

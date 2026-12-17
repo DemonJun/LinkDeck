@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -18,6 +19,7 @@ import (
 	"linkdeck/internal/server"
 	"linkdeck/internal/service"
 	"linkdeck/internal/store"
+	"linkdeck/internal/version"
 	"linkdeck/web"
 )
 
@@ -27,12 +29,18 @@ func main() {
 		distAddr      string
 		staticDir     string
 		frontendProxy string
+		showVersion   bool
 	)
 	flag.StringVar(&listenAddr, "listen", "", "Primary admin HTTP listen address (overrides LINKDECK_LISTEN_ADDR)")
 	flag.StringVar(&distAddr, "dist-listen", "", "Optional dedicated distribution-only listen address")
 	flag.StringVar(&staticDir, "static-dir", "", "Optional filesystem directory for frontend static assets")
 	flag.StringVar(&frontendProxy, "frontend-proxy", "", "Optional Vite dev server URL to reverse-proxy static assets")
+	flag.BoolVar(&showVersion, "version", false, "Print the application version and exit")
 	flag.Parse()
+	if showVersion {
+		fmt.Println(version.Version)
+		return
+	}
 
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
 

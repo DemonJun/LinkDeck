@@ -1,6 +1,7 @@
 .PHONY: all build build-web build-go test dev dev-go dev-web run clean
 
 BINARY := bin/linkdeck
+VERSION ?= dev
 LISTEN ?= 127.0.0.1:8080
 AIR    := $(shell command -v air 2>/dev/null || echo "$$(go env GOPATH)/bin/air")
 
@@ -11,7 +12,7 @@ build-web:
 	pnpm --dir web build
 
 build-go:
-	go build -trimpath -ldflags="-s -w" -o $(BINARY) ./cmd/linkdeck
+	go build -trimpath -ldflags="-s -w -X linkdeck/internal/version.Version=$(VERSION)" -o $(BINARY) ./cmd/linkdeck
 
 # Production build: compiles Vue 3 frontend into web/dist, then embeds it into the Go binary.
 build: build-web build-go
