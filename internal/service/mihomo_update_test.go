@@ -47,7 +47,7 @@ func TestMihomoUpdateVerifiedAtomicAndOverride(t *testing.T) {
 	u.client = &http.Client{Transport: testTransport(func(r *http.Request) (*http.Response, error) {
 		var body string
 		if r.URL.Host == "api.github.com" {
-			body = fmt.Sprintf(`{"tag_name":"v1","assets":[{"name":%q,"browser_download_url":"https://github.com/MetaCubeX/mihomo/releases/download/v1/test.gz","digest":"sha256:%s"}]}`, prefix+"alpha-build123.gz", digest)
+			body = fmt.Sprintf(`{"tag_name":"v1","assets":[{"name":%q,"browser_download_url":"https://github.com/MetaCubeX/mihomo/releases/download/v1/test.gz","digest":"sha256:%s"}]}`, prefix+"v1.gz", digest)
 		} else {
 			body = compressed.String()
 		}
@@ -210,7 +210,11 @@ func TestSelectMihomoAssetPrefersStandardAlpha(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		standard := "mihomo-" + tc.os + "-" + tc.arch + "-alpha-148bb6b.gz"
+		standard := "mihomo-" + tc.os + "-" + tc.arch + "-"
+		if tc.arch == "amd64" {
+			standard += "v1-"
+		}
+		standard += "alpha-148bb6b.gz"
 		assets := []releaseAsset{{Name: prefix + "alpha-148bb6b-v8.gz"}, {Name: standard}, {Name: "mihomo-darwin-arm64-alpha-148bb6b.zip"}}
 		got, err := selectMihomoAsset(assets, tc.os, tc.arch, "preview", "Prerelease-Alpha", prefix)
 		if err != nil || got.Name != standard {
@@ -225,11 +229,58 @@ func TestSelectMihomoSmartAlpha(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		name := "mihomo-darwin-" + arch + "-alpha-smart-8d4c8c7.gz"
+		name := "mihomo-darwin-" + arch + "-"
+		if arch == "amd64" {
+			name += "compatible-"
+		}
+		name += "alpha-smart-8d4c8c7.gz"
 		assets := []releaseAsset{{Name: prefix + "alpha-smart-8d4c8c7-v8.gz"}, {Name: name}}
 		got, err := selectMihomoAsset(assets, "darwin", arch, "smart", "Prerelease-Alpha", prefix)
 		if err != nil || got.Name != name {
 			t.Fatalf("%s: got %v, %v", arch, got, err)
+		}
+	}
+}
+
+func TestSelectMihomoAssetReleaseVariants(t *testing.T) {
+	for _, osName := range []string{"linux", "darwin"} {
+		base := "mihomo-" + osName + "-amd64-"
+		assets := []releaseAsset{
+			{Name: base + "v1.19.35.gz"}, {Name: base + "v2-v1.19.35.gz"},
+			{Name: base + "v1-go123-v1.19.35.gz"}, {Name: base + "compatible-v1.19.35.gz"},
+			{Name: base + "v1-v1.19.35.gz"},
+		}
+		for _, tc := range []struct {
+			assets []releaseAsset
+			want   string
+		}{
+			{assets, base + "v1-v1.19.35.gz"},
+			{assets[:4], base + "compatible-v1.19.35.gz"},
+			{assets[:3], ""},
+		} {
+			got, err := selectMihomoAsset(tc.assets, osName, "amd64", "release", "v1.19.35", "")
+			if tc.want == "" {
+				if err == nil {
+					t.Fatalf("%s: accepted unsafe variant: %v", osName, got)
+				}
+				continue
+			}
+			if err != nil || got.Name != tc.want {
+				t.Fatalf("%s: got %v, %v; want %s", osName, got, err, tc.want)
+			}
+		}
+	}
+}
+
+func TestSelectMihomoAssetRejectsAmbiguousAndWrongChannel(t *testing.T) {
+	name := "mihomo-linux-amd64-v1-alpha-148bb6b.gz"
+	for _, assets := range [][]releaseAsset{
+		{{Name: name}, {Name: name}},
+		{{Name: "mihomo-linux-amd64-v1-alpha-smart-148bb6b.gz"}},
+		{{Name: "mihomo-linux-arm64-alpha-148bb6b.gz"}},
+	} {
+		if got, err := selectMihomoAsset(assets, "linux", "amd64", "preview", "Prerelease-Alpha", ""); err == nil {
+			t.Fatalf("unexpected selection: %v", got)
 		}
 	}
 }

@@ -474,14 +474,20 @@ func (u *MihomoUpdater) Update(ctx context.Context) (err error) {
 	return nil
 }
 
-// selectMihomoAsset favors the standard platform alpha build, then the exact release tag.
-func selectMihomoAsset(assets []releaseAsset, goos, arch, channel, tag, fallbackPrefix string) (*releaseAsset, error) {
+// selectMihomoAsset accepts only known, baseline-compatible upstream names.
+// The unqualified amd64 build requires v3; v1 and compatible target the baseline.
+func selectMihomoAsset(assets []releaseAsset, goos, arch, channel, tag, _ string) (*releaseAsset, error) {
 	base := "mihomo-" + goos + "-" + arch + "-"
-	alphaFormat := `alpha-[0-9a-f]+\.gz$`
-	if channel == "smart" {
-		alphaFormat = `alpha-smart-[0-9a-f]+\.gz$`
+	variants := []string{""}
+	if arch == "amd64" {
+		variants = []string{"v1-", "compatible-"}
 	}
-	alpha := regexp.MustCompile("^" + regexp.QuoteMeta(base) + alphaFormat)
+	version := regexp.QuoteMeta(strings.ToLower(tag))
+	if channel == "preview" {
+		version = `alpha-[0-9a-f]+`
+	} else if channel == "smart" {
+		version = `alpha-smart-[0-9a-f]+`
+	}
 	var best *releaseAsset
 	bestRank := 0
 	ambiguous := false
@@ -489,13 +495,12 @@ func selectMihomoAsset(assets []releaseAsset, goos, arch, channel, tag, fallback
 		a := &assets[i]
 		name := strings.ToLower(a.Name)
 		rank := 0
-		switch {
-		case alpha.MatchString(name):
-			rank = 3
-		case name == strings.ToLower(base+tag+".gz"), name == strings.ToLower(fallbackPrefix+tag+".gz"):
-			rank = 2
-		case strings.HasSuffix(name, ".gz") && (strings.HasPrefix(name, strings.ToLower(fallbackPrefix)) || (channel == "smart" && strings.HasPrefix(name, strings.Replace(strings.ToLower(fallbackPrefix), "mihomo-", "mihomo-smart-", 1)))):
-			rank = 1
+		for j, variant := range variants {
+			pattern := "^" + regexp.QuoteMeta(base+variant) + version + `\.gz$`
+			if regexp.MustCompile(pattern).MatchString(name) {
+				rank = len(variants) - j
+				break
+			}
 		}
 		if rank > bestRank {
 			best, bestRank, ambiguous = a, rank, false
