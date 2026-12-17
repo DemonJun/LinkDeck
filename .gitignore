@@ -1,0 +1,23 @@
+# Local reference material
+.dev/
+
+# Build outputs
+bin/
+tmp/
+web/dist/*
+!web/dist/.gitkeep
+
+# Dependencies
+web/node_modules/
+
+# Runtime data & secrets (never commit DB or master key!)
+data/
+*.db
+*.db-wal
+*.db-shm
+*.key
+
+# OS / Editor
+.DS_Store
+.idea/
+.vscode/

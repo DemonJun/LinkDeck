@@ -1,0 +1,18 @@
+root = "."
+tmp_dir = "tmp"
+
+[build]
+  cmd = "go build -o ./tmp/linkdeck ./cmd/linkdeck"
+  entrypoint = ["./tmp/linkdeck", "-frontend-proxy", "http://127.0.0.1:5173"]
+  delay = 300
+  include_ext = ["go", "sql"]
+  exclude_dir = ["web", "data", "bin", "tmp", ".dev", ".git"]
+  exclude_regex = ["_test\\.go$"]
+  kill_delay = "2s"
+  send_interrupt = true
+
+[log]
+  time = false
+
+[misc]
+  clean_on_exit = true
