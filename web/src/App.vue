@@ -98,7 +98,7 @@ onMounted(() => {
             <p class="ld-tiny">单管理员私有工作区 · 请输入管理员口令</p>
           </div>
         </div>
-        <a-form layout="vertical" @finish="handleLogin">
+        <form class="ant-form ant-form-vertical" @submit.prevent="handleLogin">
           <a-form-item label="管理员口令">
             <a-input-password
               v-model:value="loginPassword"
@@ -112,7 +112,7 @@ onMounted(() => {
           <a-button type="primary" html-type="submit" size="large" block :loading="loginLoading">
             登录管理台
           </a-button>
-        </a-form>
+        </form>
       </div>
     </div>
 
